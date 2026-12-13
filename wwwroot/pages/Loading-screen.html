@@ -179,6 +179,8 @@
   let NEXT_PAGE = '/pages/Building-deck.html';
   if (params.get('to') === 'study' && /^\d+$/.test(id || '')) {
     NEXT_PAGE = '/pages/Study-deck.html?id=' + encodeURIComponent(id);
+  } else if (params.get('to') === 'quiz') {
+    NEXT_PAGE = '/teacher/html/Building-quiz.html';
   }
 
   const WAIT_MS = 3000; //3 seconds
