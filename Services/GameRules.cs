@@ -32,6 +32,13 @@ public static class GameRules
     public const int DeckMaxBlanks = 5;
     public const int DeckAnswerMaxLength = 40;       // blank answers and decoys
     public const int DeckMaxDecoys = 5;
+    public const int DeckMaxHintsPerCard = 2;
+
+    // Hearts in a deck run, counted in half hearts
+    public const int DeckMaxHp = 6;          // 3 hearts
+    public const int DeckDamage = 1;         // wrong answer = half a heart
+    public const int DeckHealHp = 2;         // one heal potion = one full heart
+    public const int DeckRefillCost = 3;     // heal potions to refill after running out
 
     // Deck rewards: full amount, paid per deck per day
     public const int DeckFullXp = 120;

@@ -28,6 +28,8 @@ public class AppDbContext : DbContext
     public DbSet<PracticePass> PracticePasses => Set<PracticePass>();
     public DbSet<DeckPayout> DeckPayouts => Set<DeckPayout>();
     public DbSet<DeckAttempt> DeckAttempts => Set<DeckAttempt>();
+    public DbSet<DeckRun> DeckRuns => Set<DeckRun>();
+    public DbSet<DeckRunCard> DeckRunCards => Set<DeckRunCard>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -120,5 +122,8 @@ public class AppDbContext : DbContext
         {
             e.HasIndex(a => new { a.DeckId, a.UserId });
         });
+
+        b.Entity<DeckRun>(e => e.HasIndex(r => new { r.UserId, r.DeckId }));
+        b.Entity<DeckRunCard>(e => e.HasKey(x => new { x.RunId, x.Position }));
     }
 }

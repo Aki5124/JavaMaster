@@ -1488,35 +1488,77 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
       render();
     }
 
-    function check() {
+    // test mode: answers live in the question
+    function localGrade(item, st) {
+      if (item.type === "match") {
+        const wrongLeft = item.pairs.map((_, l) => l).filter(l => st.pairs[l] !== l);
+        return { ok: wrongLeft.length === 0, wrongLeft, wrongBlanks: [] };
+      }
+      if (item.type === "fill") {
+        const wrongBlanks = item.blanks.map((_, b) => b)
+          .filter(b => !item.blanks[b].some(a => norm(a) === norm(st.answers[b])));
+        return { ok: wrongBlanks.length === 0, wrongLeft: [], wrongBlanks };
+      }
+      if (item.type === "drag") {
+        const wrongBlanks = item.blanks.map((_, b) => b).filter(b => item.chips[st.placed[b]] !== item.blanks[b]);
+        return { ok: wrongBlanks.length === 0, wrongLeft: [], wrongBlanks };
+      }
+      return { ok: st.selected === item.answer, wrongLeft: [], wrongBlanks: [] };
+    }
+
+    // real deck: the server grades
+    async function serverGrade(item, st) {
+      let answer;
+      if (item.type === "mc") answer = { index: st.selected };
+      else if (item.type === "tf") answer = { value: st.selected === 0 };
+      else if (item.type === "match")
+        answer = { pairs: Object.keys(st.pairs).map(l => ({ item: item.pairs[l][0], answer: item.pairs[st.pairs[l]][1] })) };
+      else if (item.type === "fill") answer = { answers: st.answers };
+      else answer = { answers: st.placed.map(c => item.chips[c]) };
+
+      const r = await runApi("check", { position: item.pos, answer });
+      return {
+        ok: r.correct,
+        wrongLeft: item.type === "match"
+          ? item.pairs.map((_, l) => l).filter(l => r.wrongItems.includes(item.pairs[l][0]))
+          : [],
+        wrongBlanks: r.wrongBlanks || [],
+        hp: r.hp
+      };
+    }
+
+    async function check() {
+      if (busy) return;
       const item = QUESTIONS[curQid()];
       const st = states[curQid()];
-      let ok;
-      if (item.type === "match") {
-        if (!canCheck(item, st)) return;
-        st.wrongLeft = item.pairs.map((_, l) => l).filter(l => st.pairs[l] !== l);
-        ok = st.wrongLeft.length === 0;
-        st.pending = null;
-      } else if (item.type === "fill") {
-        if (!canCheck(item, st)) return;
-        st.wrongBlanks = item.blanks.map((_, b) => b)
-          .filter(b => !item.blanks[b].some(a => norm(a) === norm(st.answers[b])));
-        ok = st.wrongBlanks.length === 0;
-      } else if (item.type === "drag") {
-        if (!canCheck(item, st)) return;
-        st.wrongBlanks = item.blanks.map((_, b) => b).filter(b => item.chips[st.placed[b]] !== item.blanks[b]);
-        ok = st.wrongBlanks.length === 0;
+      if (!canCheck(item, st)) return;
+      if (item.type === "match") st.pending = null;
+
+      let r;
+      if (runId) {
+        setBusy(true);
+        try {
+          r = await serverGrade(item, st);
+        } catch (e) {
+          setBusy(false);
+          render();
+          alert(e.message || "Could not check your answer. Try again.");
+          return;
+        }
+        setBusy(false);
       } else {
-        if (st.selected === null) return;
-        ok = st.selected === item.answer;
+        r = localGrade(item, st);
       }
-      if (st.firstTry === null) st.firstTry = ok;
-      st.status = ok ? "correct" : "wrong";
-      sfx(ok ? "correctSound" : "wrongSound");
-      if (!ok) {
-        hp = Math.max(0, hp - DAMAGE);
-        if (hp === 0) mode = "lose";
-      }
+
+      if (item.type === "match") st.wrongLeft = r.wrongLeft;
+      if (item.type === "fill" || item.type === "drag") st.wrongBlanks = r.wrongBlanks;
+      if (r.ok && (item.type === "mc" || item.type === "tf")) item.answer = st.selected;   // shows the green option
+      if (st.firstTry === null) st.firstTry = r.ok;
+      st.status = r.ok ? "correct" : "wrong";
+      sfx(r.ok ? "correctSound" : "wrongSound");
+      if (runId) hp = r.hp;                              // the server counts the hearts
+      else if (!r.ok) hp = Math.max(0, hp - DAMAGE);     // test mode
+      if (!r.ok && hp === 0) mode = "lose";
       render();
     }
 
@@ -1573,61 +1615,126 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
       render();
     }
 
-    function reveal() {
+    async function reveal() {
+      if (busy) return;
       const item = QUESTIONS[curQid()];
       const st = states[curQid()];
+
+      let a = null;   // the server's answer (real deck only)
+      if (runId) {
+        setBusy(true);
+        try {
+          a = await runApi("reveal", { position: item.pos });
+        } catch (e) {
+          setBusy(false);
+          render();
+          alert(e.message || "Could not reveal the answer. Try again.");
+          return;
+        }
+        setBusy(false);
+      }
+
       if (st.firstTry === null) st.firstTry = false;
+
+      if (item.type === "mc" && a) item.answer = a.index;
+      if (item.type === "tf" && a) item.answer = a.value ? 0 : 1;
+
       if (item.type === "match") {
-        item.pairs.forEach((_, l) => { st.pairs[l] = l; st.colors[l] = l; });
+        if (a) {
+          a.pairs.forEach(p => {
+            const l = item.pairs.findIndex(x => x[0] === p.item);
+            const r = item.pairs.findIndex(x => x[1] === p.answer);
+            st.pairs[l] = r;
+            st.colors[l] = l;
+          });
+        } else {
+          item.pairs.forEach((_, l) => { st.pairs[l] = l; st.colors[l] = l; });
+        }
         st.pending = null;
       }
+
       if (item.type === "fill") {
-        item.blanks.forEach((acc, b) => { st.answers[b] = acc[0]; });
+        item.blanks.forEach((acc, b) => { st.answers[b] = a ? a.answers[b] : acc[0]; });
       }
+
       if (item.type === "drag") {
+        const texts = a ? a.answers : item.blanks;
         const used = [];
-        item.blanks.forEach((txt, b) => {
+        texts.forEach((txt, b) => {
           const c = item.chips.findIndex((t, k) => t === txt && !used.includes(k));
           used.push(c);
           st.placed[b] = c;
         });
       }
+
       st.status = "revealed";
       render();
     }
 
-    function useHint() {
+      async function useHint() {
+      if (busy) return;
       const item = QUESTIONS[curQid()];
       const st = states[curQid()];
+      if (st.status !== "idle") return;
       if (["match", "fill", "drag"].includes(item.type)) return;
       if (st.hintsUsed >= MAX_HINTS_PER_Q || hints <= 0) return;
       if (item.options.length - st.removed.length <= 2) return;
 
-      // grey exactly ONE wrong option per click, prefer one not selected
-      let pool = item.options
-        .map((_, i) => i)
-        .filter(i => i !== item.answer && !st.removed.includes(i) && i !== st.selected);
-      if (!pool.length) {
-        pool = item.options
-          .map((_, i) => i)
-          .filter(i => i !== item.answer && !st.removed.includes(i));
+      let pick;
+      let hintsLeft = hints - 1;
+      if (runId) {
+        setBusy(true);
+        try {
+          const r = await runApi("hint", { position: item.pos, exclude: st.removed });
+          pick = r.index;                      // the server picks a wrong option
+          hintsLeft = r.hintsLeft;             // and takes one key from your inventory
+        } catch (e) {
+          setBusy(false);
+          render();
+          alert(e.message || "Could not get a hint. Try again.");
+          return;
+        }
+        setBusy(false);
+      } else {
+        // test mode: grey one wrong option, prefer one that is not selected
+        let pool = item.options.map((_, i) => i)
+          .filter(i => i !== item.answer && !st.removed.includes(i) && i !== st.selected);
+        if (!pool.length) {
+          pool = item.options.map((_, i) => i).filter(i => i !== item.answer && !st.removed.includes(i));
+        }
+        if (!pool.length) return;
+        pick = pool[Math.floor(Math.random() * pool.length)];
       }
-      if (!pool.length) return;
 
-      const pick = pool[Math.floor(Math.random() * pool.length)];
       st.removed.push(pick);
       if (st.selected === pick) st.selected = null;
       st.hintsUsed++;
-      hints--;
+      hints = hintsLeft;
       sfx("hintSound");
       render();
     }
 
-    function usePotion() {
-      if (mode !== "quiz") return;               // lose screen uses Refill button
-      if (potions <= 0 || hp >= MAX_HP) return;  // no potion or full HP
-      potions--;
-      hp = Math.min(MAX_HP, hp + HP_PER_HEART);  // +1 full heart
+    async function usePotion() {
+      if (busy || mode !== "quiz") return;
+      if (potions <= 0 || hp >= MAX_HP) return;
+
+      if (runId) {
+        setBusy(true);
+        try {
+          const r = await runApi("heal", {});
+          hp = r.hp;
+          potions = r.potions;
+        } catch (e) {
+          setBusy(false);
+          render();
+          alert(e.message || "Could not use the potion. Try again.");
+          return;
+        }
+        setBusy(false);
+      } else {
+        potions--;
+        hp = Math.min(MAX_HP, hp + HP_PER_HEART);   // test mode
+      }
       sfx("healSound");
       render();
     }
@@ -1654,10 +1761,25 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
         check();
       }
     });
-    $("refillBtn").addEventListener("click", () => {
-      if (potions < REFILL_COST) return;
-      potions -= REFILL_COST;
-      hp = MAX_HP;
+    $("refillBtn").addEventListener("click", async () => {
+      if (busy || potions < REFILL_COST) return;
+      if (runId) {
+        setBusy(true);
+        try {
+          const r = await runApi("refill", {});
+          hp = r.hp;
+          potions = r.potions;
+        } catch (e) {
+          setBusy(false);
+          render();
+          alert(e.message || "Could not refill your hearts. Try again.");
+          return;
+        }
+        setBusy(false);
+      } else {
+        potions -= REFILL_COST;
+        hp = MAX_HP;
+      }
       mode = "quiz";
       sfx("healSound");
       render();
@@ -1698,12 +1820,11 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
       actionBtn.disabled = true;
       $("sumMsg").textContent = "";
       const s = stats();
-      const right = states.filter(x => x.firstTry === true).length;
       try {
         result = deckId
           ? await api("/decks/" + encodeURIComponent(deckId) + "/complete", {
               method: "POST",
-              body: JSON.stringify({ firstTryCorrect: right, total: QUESTIONS.length, outOfHearts })
+              body: JSON.stringify({ runId })
             })
           : testResult(s);
       } catch (e) {
@@ -1808,6 +1929,19 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
     // ---- load the deck from the address: Study-deck.html?id=123 ----
     const deckId = new URLSearchParams(location.search).get("id");
 
+    let runId = null;     // set when a real deck loads: the server grades every answer
+    let busy = false;     // true while waiting for the server
+
+    const runApi = (action, body) =>
+      api("/decks/" + encodeURIComponent(deckId) + "/runs/" + runId + "/" + action,
+          { method: "POST", body: JSON.stringify(body) });
+
+    function setBusy(on) {
+      busy = on;
+      answersEl.style.pointerEvents = on ? "none" : "";
+      if (on) [actionBtn, revealBtn, hintBtn, potionBtn, prevBtn, nextBtn].forEach(b => { b.disabled = true; });
+    }
+
     // back to the deck that was played (Lobby if opened without a deck id)
     const overviewUrl = () => deckId
       ? "/pages/Deck overview.html?id=" + encodeURIComponent(deckId)
@@ -1815,29 +1949,31 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
     $("finishBtn").addEventListener("click", () => { location.href = overviewUrl(); });
     $("failBtn").addEventListener("click", () => { location.href = overviewUrl(); });
 
-    // deck card (from the API) -> question (Study-deck format)
+    // The server sends cards WITHOUT answers. Answer fields hold placeholders only.
     function cardToQuestion(c) {
-      const codeText = () => c.parts.map(p => p.blank !== undefined ? "{" + p.blank + "}" : p.text).join("");
-      // builder saves only the code inside main: rebuild the fixed lines around it
-      const codeLines = () => [
-        "class Main {",
-        "    public static void main(String[] args) {",
-        ...codeText().split("\n").map(l => l.trim() ? "        " + l : l),
-        "    }",
-        "}"
-      ];
+      const codeLines = () => {
+        const text = c.parts.map(p => p.blank !== undefined ? "{" + p.blank + "}" : p.text).join("");
+        return [
+          "class Main {",
+          "    public static void main(String[] args) {",
+          ...text.split("\n").map(l => l.trim() ? "        " + l : l),
+          "    }",
+          "}"
+        ];
+      };
+      const base = { pos: c.position, q: c.question };
       switch (c.type) {
         case "multiple-choice":
-          return { type: "mc", q: c.question, options: c.options, answer: c.correct };
+          return { ...base, type: "mc", options: c.options, answer: -1 };
         case "true-false":
-          return { type: "tf", q: c.question, options: ["True", "False"], answer: c.answer ? 0 : 1 };
+          return { ...base, type: "tf", options: ["True", "False"], answer: -1 };
         case "matching":
-          return { type: "match", q: c.question, pairs: c.pairs.map(p => [p.item, p.answer]) };
+          // positional only: the server shuffled both lists apart, so a row does not show the match
+          return { ...base, type: "match", pairs: c.items.map((it, i) => [it, c.matches[i]]) };
         case "fill-blank-code":
-          return { type: "fill", q: c.question, code: codeLines(), blanks: c.answers.map(a => [a]) };
+          return { ...base, type: "fill", code: codeLines(), blanks: Array.from({ length: c.blanks }, () => []) };
         case "drag-drop-code":
-          return { type: "drag", q: c.question, code: codeLines(), blanks: c.answers.slice(),
-                   chips: c.answers.concat(c.decoys || []) };
+          return { ...base, type: "drag", code: codeLines(), blanks: Array.from({ length: c.blanks }, () => ""), chips: c.chips };
       }
       return null;
     }
@@ -1845,9 +1981,13 @@ const hintCount = $("hintCount"), potionCount = $("potionCount");
     async function loadDeck() {
       if (!deckId) return;                       // no id: keep the 5 test questions
       try {
-        const deck = await JM.deck(deckId);
-        const qs = (deck.cards || []).map(cardToQuestion).filter(Boolean);
+        const run = await api("/decks/" + encodeURIComponent(deckId) + "/runs", { method: "POST" });
+        const qs = (run.cards || []).map(cardToQuestion).filter(Boolean);
         if (!qs.length) throw new Error("empty deck");
+        runId = run.runId;
+        hp = run.hp;               // hearts, potions and keys come from the server
+        potions = run.potions;
+        hints = run.hints;
         QUESTIONS = qs;
         order = shuffle(QUESTIONS.map((_, i) => i));
         states = QUESTIONS.map((_, qid) => makeState(qid));

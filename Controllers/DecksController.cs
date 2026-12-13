@@ -24,7 +24,7 @@ public class DecksController : ControllerBase
     public record DeckRequest(string? Name, string? Share, int Cover, JsonElement[]? Cards);
     public record ShareRequest(string? Share);
     public record ArchiveRequest(bool Archived);
-    public record CompleteRequest(int FirstTryCorrect, int Total, bool OutOfHearts);
+    public record CompleteRequest(int RunId);
 
     private sealed class ValidationError : Exception
     {
@@ -164,18 +164,30 @@ public class DecksController : ControllerBase
     {
         var user = await _me.GetAsync();
         var deck = await _db.Decks.Include(d => d.Cards).FirstOrDefaultAsync(d => d.Id == id);
-        // Same access rule as Get: your own deck, or a Public one
-        if (deck == null || (deck.OwnerUserId != user.Id && (deck.Share != "public" || deck.IsArchived)))
+        if (deck == null || (deck.OwnerUserId != user.Id && deck.Share != "public"))
             return NotFound(new { error = "Deck not found." });
 
-        var total = deck.Cards.Count;
-        if (req.Total != total || req.FirstTryCorrect < 0 || req.FirstTryCorrect > total)
-            return BadRequest(new { error = "Invalid result." });
+        // The score and the hearts come from the run the server recorded. The browser sends no score.
+        var run = await _db.DeckRuns.FirstOrDefaultAsync(r => r.Id == req.RunId && r.DeckId == id && r.UserId == user.Id);
+        if (run == null) return NotFound(new { error = "Run not found." });
+        if (run.CompletedAt != null) return BadRequest(new { error = "This run is already finished." });
+        if (run.CardCount != deck.Cards.Count)
+            return BadRequest(new { error = "The deck changed while you played. Start again." });
 
-        var accuracy = (int)Math.Round(100.0 * req.FirstTryCorrect / total, MidpointRounding.AwayFromZero);
-        var failed = req.OutOfHearts || accuracy <= GameRules.DeckFailAccuracy;
+        var runCards = await _db.DeckRunCards.Where(c => c.RunId == run.Id).ToListAsync();
+        var outOfHearts = run.Hp <= 0;
+        // Finishing without running out of hearts means every card was answered correctly
+        if (!outOfHearts && runCards.Any(c => !c.Solved))
+            return BadRequest(new { error = "Answer every card first." });
+
+        var total = run.CardCount;
+        var firstTry = runCards.Count(c => c.FirstTryCorrect == true);
+        var accuracy = (int)Math.Round(100.0 * firstTry / total, MidpointRounding.AwayFromZero);
+        var failed = outOfHearts || accuracy <= GameRules.DeckFailAccuracy;
         var tooSmall = total < GameRules.DeckMinCardsForReward;
-        var earnedPercent = tooSmall ? 0 : DeckRewardRules.PercentFor(accuracy, req.OutOfHearts);
+        var earnedPercent = tooSmall ? 0 : DeckRewardRules.PercentFor(accuracy, outOfHearts);
+
+        run.CompletedAt = DateTime.UtcNow;
 
         var today = StreakService.Today();
         var payout = await _db.DeckPayouts.FindAsync(user.Id, id, today);
@@ -197,7 +209,6 @@ public class DecksController : ControllerBase
         if (xp > 0) user.XpUpdatedAt = DateTime.UtcNow;
         user.Coins += coins;
 
-        // Playing a deck that pays counts as an active day (once per day, like lessons)
         var streakBonus = earnedPercent > 0 ? StreakService.RecordActivity(user) : 0;
 
         if (earnedPercent > paidBefore)
@@ -215,9 +226,9 @@ public class DecksController : ControllerBase
             UserId = user.Id,
             DeckId = id,
             Accuracy = accuracy,
-            FirstTryCorrect = req.FirstTryCorrect,
+            FirstTryCorrect = firstTry,
             Total = total,
-            OutOfHearts = req.OutOfHearts,
+            OutOfHearts = outOfHearts,
             Failed = failed,
             XpEarned = xp,
             CoinsEarned = coins

@@ -175,6 +175,61 @@ namespace JavaMaster.Api.Migrations
                     b.ToTable("DeckPayouts");
                 });
 
+            modelBuilder.Entity("JavaMaster.Api.Entities.DeckRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CardCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DeckId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Hp")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "DeckId");
+
+                    b.ToTable("DeckRuns");
+                });
+
+            modelBuilder.Entity("JavaMaster.Api.Entities.DeckRunCard", b =>
+                {
+                    b.Property<int>("RunId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("FirstTryCorrect")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("HintsUsed")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Solved")
+                        .HasColumnType("bit");
+
+                    b.HasKey("RunId", "Position");
+
+                    b.ToTable("DeckRunCards");
+                });
+
             modelBuilder.Entity("JavaMaster.Api.Entities.ErrorRule", b =>
                 {
                     b.Property<int>("Id")
