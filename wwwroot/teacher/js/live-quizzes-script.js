@@ -11,17 +11,31 @@ const OVERVIEW="/teacher/html/Quiz-overview.html?id=";
 const BUILDER="/teacher/html/Building-quiz.html?id=";
 const TYPE_LABELS={"multiple-choice":"Multiple Choice","true-false":"True or False","matching":"Matching Type","fill-blank-code":"Fill in the Blanks Code","drag-drop-code":"Drag and Drop Code"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtWhen=ms=>new Date(ms).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 function readStore(){try{return JSON.parse(localStorage.getItem(LS_KEY))||[]}catch(e){return[]}}
 function loadQuizzes(){
-  return readStore().map(q=>({id:q.id,t:q.name,p:"Not started",q:q.cards.length,types:q.types||[],s:q.status||"dr",d:"Not scheduled",cover:q.cover,at:q.at,arch:!!q.arch}));
+  return readStore().map(q=>({id:q.id,t:q.name,p:"Not started",q:q.cards.length,types:q.types||[],s:q.status||"dr",sa:q.scheduledAt,d:q.scheduledAt?fmtWhen(q.scheduledAt):"Not scheduled",cover:q.cover,at:q.at,arch:!!q.arch}));
 }
 function archiveQuiz(id){const l=readStore(),q=l.find(z=>z.id===id);if(q){q.arch=true;localStorage.setItem(LS_KEY,JSON.stringify(l))}}
 let quizzes=[];
+const qid=new URLSearchParams(location.search).get("id");
+const LIVEURL=id=>"/teacher/html/live-quizzes.html?id="+id;
+const getQuiz=()=>readStore().find(q=>String(q.id)===qid);
+function patchQuiz(id,fn){const l=readStore(),q=l.find(z=>z.id===id);if(q){fn(q);localStorage.setItem(LS_KEY,JSON.stringify(l))}}
+function makeCode(q){if(!q.code)patchQuiz(q.id,z=>{z.code=String(Math.floor(100000+Math.random()*900000))});return getQuiz().code}
+function setCode(c){$$(".code").forEach(b=>{b.setAttribute("aria-label","Quiz code "+c.split("").join(" "));b.replaceChildren(...c.split("").map(d=>el("i","",d)))})}
+function toQ(c){
+  const t=c.timer||30,q=esc(c.question);
+  if(c.type==="multiple-choice")return{q,o:c.options.map(esc),a:c.correct,t};
+  if(c.type==="true-false")return{q,o:["True","False"],a:c.answer?0:1,t};
+  if(c.type==="matching")return{q,o:[esc(c.pairs.map(p=>p.item+" → "+p.answer).join(", "))],a:0,t};
+  const code=c.parts.map(p=>p.blank!==undefined?"____":p.text).join("").trim().replace(/\s*\n\s*/g," ");
+  return{q:q+" <code>"+esc(code)+"</code>",o:[esc(c.answers.join(", "))],a:0,t};
+}
+let cur=null;
 const COVERS=1;   // number of files in /cover/ ("cover 1.jpg", ...)
 const label={live:"Live",sch:"Scheduled",dr:"Draft",fin:"Finished"};
-const Q=[{q:"What does <code>int x = 5 / 2;</code> store in x?",o:["2.5","2","3","It does not compile"],a:1},
- {q:"Which data type holds only true or false?",o:["int","String","boolean","char"],a:2},
- {q:"What is the value of <code>10 % 3</code>?",o:["0","1","3","3.33"],a:1}];
+let Q=[];
 const REPORTS="/teacher/html/teacher-dashboard.html#reports";
 
 /* ---------- routing (this page only) ---------- */
@@ -31,6 +45,8 @@ function route(){
   const h=location.hash.slice(1),v=views.includes(h)?h:"quizzes";
   views.forEach(n=>$("#v-"+n).hidden=n!==v);
   $("#pop").hidden=true;$("#share").hidden=true;
+  cur=qid?getQuiz():null;
+  if((v==="lobby"||v==="monitor")&&!cur){location.hash="quizzes";toast("Pick a quiz first.");return}
   if(v==="quizzes")drawQuizzes();
   if(v==="lobby")startLobby();
   if(v==="monitor")startMonitor();
@@ -97,7 +113,7 @@ function drawQuizzes(){
   const rows=all.filter(x=>filter==="all"||x.s===filter);
   $("#qe").hidden=rows.length>0||!has;
   $("#qb").innerHTML=rows.map(x=>{
-    const act={live:'<a class="btn sm" href="#monitor">Monitor</a>',sch:'<a class="btn sm" href="#lobby">Open lobby</a>',dr:'<a class="btn ghost sm" href="'+BUILDER+x.id+'">Edit</a>',fin:'<a class="btn ghost sm" href="'+REPORTS+'">View results</a>'}[x.s];
+    const act={live:'<a class="btn sm" href="'+LIVEURL(x.id)+'#monitor">Monitor</a>',sch:(x.sa&&new Date(x.sa).toDateString()===new Date().toDateString())?'<a class="btn sm" href="/pages/Loading-screen.html?to=share&id='+x.id+'">Monitor Quiz</a>':'<a class="btn ghost sm" href="'+OVERVIEW+x.id+'">View</a>',dr:'<a class="btn ghost sm" href="'+BUILDER+x.id+'">Edit</a>',fin:'<a class="btn ghost sm" href="'+REPORTS+'">View results</a>'}[x.s];
     return `<tr><td><b>${esc(x.t)}</b><small>${x.p}</small></td><td>${x.q}</td><td><span class="chip ${x.s}">${label[x.s]}</span></td><td>${x.d}</td><td style="text-align:right">${act}</td></tr>`}).join("");
   $$("#qb [data-t]").forEach(b=>b.onclick=()=>toast(b.dataset.t));
 }
@@ -119,23 +135,31 @@ $("#sv").onclick=()=>{
   $("#dc").close();filter="all";drawQuizzes();toast("Draft saved.")};
 
 /* ---------- lobby ---------- */
+let roomCode="";
 function startLobby(){
   let n=0;$("#jn").innerHTML="";$("#go").disabled=true;$("#jc").textContent="0 of 12";
+  const cnt=cur.cards.length+(cur.cards.length===1?" item":" items");
+  roomCode=makeCode(cur);setCode(roomCode);
+  $("#v-lobby .head h1").textContent=cur.name;
+  $("#v-lobby .head p").textContent=cnt+". Timer is set per item. Waiting for students.";
+  $(".qc").textContent=cur.name+", "+cnt;
   lobbyT=setInterval(()=>{
     if(n>=12){clearInterval(lobbyT);return}
     $("#jn").insertAdjacentHTML("beforeend",`<span><b class="av">${ini(names[n])}</b>${names[n]}</span>`);
     n++;$("#jc").textContent=n+" of 12";$("#go").disabled=false},900);
 }
-$("#go").onclick=()=>{location.hash="monitor"};
+$("#go").onclick=()=>{patchQuiz(cur.id,z=>{z.status="live"});location.hash="monitor"};
 
 /* ---------- live monitor ---------- */
-let qi,t,ans,dist,rev,st;
+let qi,t,T,ans,dist,rev,st;
 function startMonitor(){
+  Q=cur.cards.map(toQ);
+  $("#v-monitor .head h1").textContent=cur.name;
   qi=0;st=names.map(n=>({n,s:0,c:null}));loadQ();
   monT=setInterval(tick,1000);
 }
 function loadQ(){
-  t=20;ans=0;dist=[0,0,0,0];rev=false;st.forEach(s=>s.c=null);
+  t=T=Q[qi].t;ans=0;dist=Q[qi].o.map(()=>0);rev=false;st.forEach(s=>s.c=null);
   $("#qn").textContent=`Question ${qi+1} of ${Q.length}`;
   $("#qq").innerHTML=Q[qi].q;$("#nx").textContent="Reveal answer";
   $("#opts").innerHTML=Q[qi].o.map((o,i)=>`<div class="opt" id="o${i}"><i></i><span class="k">${"ABCD"[i]}</span><span>${o}</span><b>0</b></div>`).join("");
@@ -145,7 +169,7 @@ function tick(){
   if(rev)return;t--;
   const free=st.filter(s=>s.c===null);
   for(let k=0;k<Math.min(free.length,Math.floor(Math.random()*4));k++){
-    const s=free[k],c=Math.random()<.6?Q[qi].a:Math.floor(Math.random()*4);s.c=c;dist[c]++;ans++}
+    const s=free[k],c=Math.random()<.6?Q[qi].a:Math.floor(Math.random()*Q[qi].o.length);s.c=c;dist[c]++;ans++}
   if(t<=0||ans>=12)reveal();draw();
 }
 function reveal(){
@@ -154,7 +178,7 @@ function reveal(){
   $("#nx").textContent=qi<Q.length-1?"Next question":"Finish quiz";
 }
 function draw(){
-  $("#tt").textContent=t;$("#tb").style.width=(t/20*100)+"%";
+  $("#tt").textContent=t;$("#tb").style.width=(t/T*100)+"%";
   $("#ac").textContent=`${ans} of 12 answered`;
   const mx=Math.max(1,...dist);
   Q[qi].o.forEach((_,i)=>{const e=$("#o"+i);e.querySelector("i").style.width=(dist[i]/mx*100)+"%";
@@ -166,7 +190,7 @@ $("#nx").onclick=()=>{
   if(!rev){reveal();draw();return}
   if(qi<Q.length-1){qi++;loadQ()}else finish();
 };
-function finish(){clearInterval(monT);location.hash="quizzes";toast("Quiz finished. Results are saved for Reports.")}
+function finish(){clearInterval(monT);if(cur)patchQuiz(cur.id,z=>{z.status="fin";z.finishedAt=Date.now()});location.hash="quizzes";toast("Quiz finished. Results are saved for Reports.")}
 $("#end").onclick=()=>$("#de").showModal();
 $("#ek").onclick=()=>$("#de").close();
 $("#ey").onclick=()=>{$("#de").close();finish()};
@@ -176,7 +200,7 @@ const closeShare=()=>{$("#share").hidden=true;$("#shr").focus()};
 $("#shr").onclick=()=>{$("#share").hidden=false;$("#shc").focus()};
 $("#shx").onclick=$("#shd").onclick=closeShare;
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#share").hidden)closeShare()});
-$("#shc").onclick=()=>(navigator.clipboard?navigator.clipboard.writeText("482913"):Promise.reject()).then(()=>toast("Code copied."),()=>toast("Couldn't copy. Select the code and copy it."));
+$("#shc").onclick=()=>(navigator.clipboard?navigator.clipboard.writeText(roomCode):Promise.reject()).then(()=>toast("Code copied."),()=>toast("Couldn't copy. Select the code and copy it."));
 
 /* ---------- profile dropdown ---------- */
 const pb=$("#profileButton"),dm=$("#dropdownMenu");

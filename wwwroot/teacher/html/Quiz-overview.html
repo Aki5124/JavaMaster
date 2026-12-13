@@ -300,6 +300,108 @@
             .q-pairs { grid-template-columns: minmax(0, 1fr); }
             .q-pair-arrow { display: none; }
         }
+        .ov-btn[hidden] { display: none; }
+
+        .ov-monitor {
+            background: #147580;
+            color: #fff;
+        }
+
+        .ov-monitor:hover {
+            background: #147580;
+            filter: brightness(1.15);
+        }
+
+        .ov-when {
+            margin: 10px 0 0;
+            color: #EBCCA4;
+            font-size: 14px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(0, 0, 0, .65);
+        }
+
+        .modal.on { display: flex; }
+
+        .sch-pop {
+            position: relative;
+            width: min(420px, 100%);
+            padding: 28px 30px 24px;
+            border-radius: 22px;
+            background: #43332c;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+            font-family: 'Bricolage Grotesque', sans-serif;
+            color: #f3e6d8;
+            animation: ov-fade .3s ease-out both;
+        }
+
+        .sch-pop h2 { margin: 0 0 6px; font-size: 24px; font-weight: 600; }
+        .sch-pop p { margin: 0 0 18px; color: #d9cdc2; font-size: 15px; }
+
+        .sch-pop label {
+            display: block;
+            margin: 0 0 6px;
+            font-size: 14px;
+            color: #d9cdc2;
+        }
+
+        .sch-pop input {
+            width: 100%;
+            height: 44px;
+            margin-bottom: 14px;
+            padding: 0 14px;
+            border: 2px solid #5a4339;
+            border-radius: 12px;
+            background: transparent;
+            color: #f3e6d8;
+            color-scheme: dark;
+            font: 500 16px 'Bricolage Grotesque', sans-serif;
+        }
+
+        .sch-pop input:focus { outline: none; border-color: #7a5530; }
+
+        .sch-pop .sch-msg {
+            min-height: 18px;
+            margin: 0 0 6px;
+            font-size: 13px;
+            color: #ff8a94;
+        }
+
+        .sch-x {
+            position: absolute;
+            top: 18px;
+            right: 24px;
+            border: none;
+            background: none;
+            color: #f3e6d8;
+            font-size: 28px;
+            font-weight: 300;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .sch-acts { display: flex; justify-content: flex-end; gap: 10px; }
+
+        .sch-save {
+            height: 38px;
+            padding: 0 22px;
+            border: none;
+            border-radius: 19px;
+            background: #147580;
+            color: #fff;
+            font: 600 15px 'Bricolage Grotesque', sans-serif;
+            cursor: pointer;
+        }
+
+        .sch-save:hover { filter: brightness(1.15); }
     </style>
 </head>
 <body>
@@ -343,6 +445,7 @@
             <div>
                 <h2 class="ov-name" id="ovName"></h2>
                 <div class="ov-tags" id="ovTags"></div>
+                <p class="ov-when" id="ovWhen" hidden></p>
             </div>
 
             <!-- Share and Schedule Quiz do nothing yet -->
@@ -357,6 +460,10 @@
                 <button type="button" class="ov-btn" id="ovSchedule">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg>
                     Schedule Quiz
+                </button>
+                <button type="button" class="ov-btn ov-monitor" id="ovMonitor" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+                    Monitor Quiz
                 </button>
             </div>
         </div>
@@ -377,6 +484,23 @@
     </section>
   </div>
 </main>
+
+<div class="modal" id="schModal">
+    <div class="sch-pop" role="dialog" aria-modal="true" aria-labelledby="schTitle">
+        <button type="button" class="sch-x" id="schClose" aria-label="Close">×</button>
+        <h2 id="schTitle">Schedule quiz</h2>
+        <p>Pick when students can join.</p>
+        <label for="schDate">Date</label>
+        <input type="date" id="schDate">
+        <label for="schTime">Time</label>
+        <input type="time" id="schTime">
+        <p class="sch-msg" id="schMsg" role="status"></p>
+        <div class="sch-acts">
+            <button type="button" class="ov-btn" id="schCancel">Cancel</button>
+            <button type="button" class="sch-save" id="schSave">Schedule</button>
+        </div>
+    </div>
+</div>
 
 <script>
 (function () {
@@ -483,6 +607,54 @@
         });
     }
 
+    function fmtWhen(ms) {
+        return new Date(ms).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+    const isToday = ms => new Date(ms).toDateString() === new Date().toDateString();
+    const pad = n => String(n).padStart(2, '0');
+    const dateVal = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const timeVal = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+
+    function showWhen(q) {
+        const has = !!q.scheduledAt;
+        $('ovWhen').hidden = !has;
+        if (has) $('ovWhen').textContent = 'Scheduled: ' + fmtWhen(q.scheduledAt);
+        $('ovSchedule').lastChild.textContent = has ? 'Reschedule' : 'Schedule Quiz';
+        $('ovMonitor').hidden = !(q.status === 'live' || (has && isToday(q.scheduledAt) && q.status !== 'fin'));
+    }
+
+    function setupSchedule(q) {
+        showWhen(q);
+        const open = () => {
+            const base = q.scheduledAt ? new Date(q.scheduledAt) : new Date(Math.ceil((Date.now() + 60000) / 300000) * 300000);
+            $('schDate').min = dateVal(new Date());
+            $('schDate').value = dateVal(base);
+            $('schTime').value = timeVal(base);
+            $('schMsg').textContent = '';
+            $('schModal').classList.add('on');
+            $('schDate').focus();
+        };
+        const close = () => { $('schModal').classList.remove('on'); $('ovSchedule').focus(); };
+        $('ovSchedule').addEventListener('click', open);
+        $('schClose').addEventListener('click', close);
+        $('schCancel').addEventListener('click', close);
+        $('schModal').addEventListener('click', e => { if (e.target === $('schModal')) close(); });
+        addEventListener('keydown', e => { if (e.key === 'Escape' && $('schModal').classList.contains('on')) close(); });
+        $('schSave').addEventListener('click', () => {
+            if (!$('schDate').value || !$('schTime').value) { $('schMsg').textContent = 'Pick a date and time.'; return; }
+            const when = new Date($('schDate').value + 'T' + $('schTime').value).getTime();
+            if (isNaN(when) || when < Date.now() - 60000) { $('schMsg').textContent = 'Pick a time that has not passed.'; return; }
+            // TEMP: localStorage. Replace with API later.
+            const list = JSON.parse(localStorage.getItem(LS_KEY)) || [];
+            const rec = list.find(x => x.id === q.id);
+            if (rec) { rec.status = 'sch'; rec.scheduledAt = when; localStorage.setItem(LS_KEY, JSON.stringify(list)); }
+            q.status = 'sch';
+            q.scheduledAt = when;
+            showWhen(q);
+            close();
+        });
+    }
+
     function render() {
         const quiz = loadQuiz();
         $('ovQuiz').hidden = !quiz;
@@ -492,7 +664,11 @@
         $('ovEdit').addEventListener('click', () => {
             location.href = '/teacher/html/Building-quiz.html?id=' + encodeURIComponent(quiz.id);
         });
-        // TODO: $('ovShare') and $('ovSchedule') later
+        setupSchedule(quiz);
+        $('ovMonitor').addEventListener('click', () => {
+            location.href = '/pages/Loading-screen.html?to=share&id=' + encodeURIComponent(quiz.id);
+        });
+        // TODO: $('ovShare') later
 
         document.title = 'Java Master - ' + quiz.name;
         $('ovName').textContent = quiz.name;
