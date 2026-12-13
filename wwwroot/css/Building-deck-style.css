@@ -1896,3 +1896,25 @@ body .pub-back img {
         left: 20px;
     }
 }
+
+/* ---------- Remove all blue focus outlines ---------- */
+*:focus,
+*:focus-visible {
+    outline: none;
+}
+
+.q-box:focus-within,
+.code-editor:focus-within,
+.dd-decoy:focus-within {
+    outline: none;
+}
+
+.opt-card:focus-within:not(.correct),
+.mt-row:focus-within {
+    border-color: transparent;
+}
+
+/* blue flash when tapping on phones */
+* {
+    -webkit-tap-highlight-color: transparent;
+}
