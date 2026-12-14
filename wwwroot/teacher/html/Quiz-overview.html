@@ -502,6 +502,7 @@
     </div>
 </div>
 
+<script src="/js/api.js"></script>
 <script>
 (function () {
     const COVER_ALTS = [
@@ -531,12 +532,11 @@
     }
 
     // TEMP: reads from localStorage. Swap for API call later.
-    function loadQuiz() {
+    async function loadQuiz() {
         try {
             const id = new URLSearchParams(location.search).get('id');
             if (!/^\d+$/.test(id || '')) return null;
-            const list = JSON.parse(localStorage.getItem(LS_KEY)) || [];
-            const q = list.find(x => String(x.id) === id);
+            const q = await JM.quiz(id);
             return q && Array.isArray(q.cards) && q.cards.length ? q : null;
         } catch (e) {
             return null;
@@ -640,23 +640,22 @@
         $('schCancel').addEventListener('click', close);
         $('schModal').addEventListener('click', e => { if (e.target === $('schModal')) close(); });
         addEventListener('keydown', e => { if (e.key === 'Escape' && $('schModal').classList.contains('on')) close(); });
-        $('schSave').addEventListener('click', () => {
+        $('schSave').addEventListener('click', async () => {
             if (!$('schDate').value || !$('schTime').value) { $('schMsg').textContent = 'Pick a date and time.'; return; }
             const when = new Date($('schDate').value + 'T' + $('schTime').value).getTime();
             if (isNaN(when) || when < Date.now() - 60000) { $('schMsg').textContent = 'Pick a time that has not passed.'; return; }
-            // TEMP: localStorage. Replace with API later.
-            const list = JSON.parse(localStorage.getItem(LS_KEY)) || [];
-            const rec = list.find(x => x.id === q.id);
-            if (rec) { rec.status = 'sch'; rec.scheduledAt = when; localStorage.setItem(LS_KEY, JSON.stringify(list)); }
-            q.status = 'sch';
-            q.scheduledAt = when;
+            try {
+                const saved = await JM.scheduleQuiz(q.id, new Date(when).toISOString());
+                q.status = saved.status;
+                q.scheduledAt = saved.scheduledAt;
+            } catch (e) { $('schMsg').textContent = e.message; return; }
             showWhen(q);
             close();
         });
     }
 
-    function render() {
-        const quiz = loadQuiz();
+    async function render() {
+        const quiz = await loadQuiz();
         $('ovQuiz').hidden = !quiz;
         $('ovEmpty').hidden = !!quiz;
         if (!quiz) return;

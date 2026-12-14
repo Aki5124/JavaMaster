@@ -13,11 +13,12 @@ const TYPE_LABELS={"multiple-choice":"Multiple Choice","true-false":"True or Fal
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmtWhen=ms=>new Date(ms).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 function readStore(){try{return JSON.parse(localStorage.getItem(LS_KEY))||[]}catch(e){return[]}}
+let store=[];
+async function refresh(){try{store=await JM.quizzes()}catch(e){store=[]}}
 function loadQuizzes(){
-  return readStore().map(q=>({id:q.id,t:q.name,p:"Not started",q:q.cards.length,types:q.types||[],s:q.status||"dr",sa:q.scheduledAt,d:q.scheduledAt?fmtWhen(q.scheduledAt):"Not scheduled",cover:q.cover,at:q.at,arch:!!q.arch}));
+  return store.map(q=>({id:q.id,t:q.name,p:"Not started",q:q.items,types:q.types||[],s:q.status||"dr",sa:q.scheduledAt,d:q.scheduledAt?fmtWhen(q.scheduledAt):"Not scheduled",cover:q.cover,at:new Date(q.updatedAt).getTime(),arch:q.isArchived}));
 }
-function archiveQuiz(id){const l=readStore(),q=l.find(z=>z.id===id);if(q){q.arch=true;localStorage.setItem(LS_KEY,JSON.stringify(l))}}
-let quizzes=[];
+
 const qid=new URLSearchParams(location.search).get("id");
 const LIVEURL=id=>"/teacher/html/live-quizzes.html?id="+id;
 const getQuiz=()=>readStore().find(q=>String(q.id)===qid);
@@ -47,7 +48,7 @@ function route(){
   $("#pop").hidden=true;$("#share").hidden=true;
   cur=qid?getQuiz():null;
   if((v==="lobby"||v==="monitor")&&!cur){location.hash="quizzes";toast("Pick a quiz first.");return}
-  if(v==="quizzes")drawQuizzes();
+  if(v==="quizzes")refresh().then(drawQuizzes);
   if(v==="lobby")startLobby();
   if(v==="monitor")startMonitor();
 }
@@ -86,7 +87,7 @@ function quizCard(x){
   const panel=el("div","pop-menu card-menu");panel.setAttribute("role","menu");panel.hidden=true;
   panel.append(
     menuItem("Edit","/icons/edit.png",()=>{location.href=BUILDER+x.id}),
-    menuItem("Archive","/icons/archive.png",()=>{archiveQuiz(x.id);drawQuizzes();toast("Quiz archived.")})
+    menuItem("Archive","/icons/archive.png",()=>{JM.archiveQuiz(x.id,true).then(refresh).then(()=>{drawQuizzes();toast("Quiz archived.")})})
   );
   btn.onclick=()=>toggleQMenu(btn,panel);
   const info=el("div","quiz-info"),h=el("h3","quiz-name"),link=el("a","quiz-link",x.t);
@@ -113,7 +114,7 @@ function drawQuizzes(){
   const rows=all.filter(x=>filter==="all"||x.s===filter);
   $("#qe").hidden=rows.length>0||!has;
   $("#qb").innerHTML=rows.map(x=>{
-    const act={live:'<a class="btn sm" href="'+LIVEURL(x.id)+'#monitor">Monitor</a>',sch:(x.sa&&new Date(x.sa).toDateString()===new Date().toDateString())?'<a class="btn sm" href="/pages/Loading-screen.html?to=share&id='+x.id+'">Monitor Quiz</a>':'<a class="btn ghost sm" href="'+OVERVIEW+x.id+'">View</a>',dr:'<a class="btn ghost sm" href="'+BUILDER+x.id+'">Edit</a>',fin:'<a class="btn ghost sm" href="'+REPORTS+'">View results</a>'}[x.s];
+    const act={live:'<a class="btn sm" href="/teacher/html/live quiz - monitor quiz.html?id='+x.id+'">Monitor</a>',sch:(x.sa&&new Date(x.sa).toDateString()===new Date().toDateString())?'<a class="btn sm" href="/pages/Loading-screen.html?to=share&id='+x.id+'">Monitor Quiz</a>':'<a class="btn ghost sm" href="'+OVERVIEW+x.id+'">View</a>',dr:'<a class="btn ghost sm" href="'+BUILDER+x.id+'">Edit</a>',fin:'<a class="btn ghost sm" href="'+REPORTS+'">View results</a>'}[x.s];
     return `<tr><td><b>${esc(x.t)}</b><small>${x.p}</small></td><td>${x.q}</td><td><span class="chip ${x.s}">${label[x.s]}</span></td><td>${x.d}</td><td style="text-align:right">${act}</td></tr>`}).join("");
   $$("#qb [data-t]").forEach(b=>b.onclick=()=>toast(b.dataset.t));
 }

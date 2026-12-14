@@ -216,6 +216,7 @@
 
 <button type="button" class="make-blank" id="makeBlank" hidden>+ Make blank</button>
 
+<script src="/js/api.js"></script>
 <script>
 /* ---------- Question types ---------- */
 const TYPES = [
@@ -1563,25 +1564,11 @@ function setShare(v) {
 let currentQuizId = null;
 
 /* publishing */
-// TEMP: localStorage. Replace with API later.
-const LS_KEY = 'jm_quizzes';
-
-function readQuizzes() {
-    try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch (e) { return []; }
-}
-
 async function publishQuiz(details) {
-    await new Promise(r => setTimeout(r, 600));
-    const list = readQuizzes();
-    const now = Date.now();
-    const i = currentQuizId === null ? -1 : list.findIndex(q => q.id === currentQuizId);
-    if (i >= 0) {
-        list[i] = Object.assign(list[i], details, { at: now });
-    } else {
-        if (currentQuizId === null) currentQuizId = now;
-        list.unshift(Object.assign({ id: currentQuizId, status: 'dr', at: now }, details));
-    }
-    localStorage.setItem(LS_KEY, JSON.stringify(list));
+    const saved = currentQuizId === null
+        ? await JM.createQuiz(details)
+        : await JM.updateQuiz(currentQuizId, details);
+    currentQuizId = saved.id;
 }
 
 async function startPublish() {
@@ -1687,11 +1674,11 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- Edit an existing quiz: Building-quiz.html?id=<quiz id> ---------- */
-function loadForEdit() {
+async function loadForEdit() {
     const id = new URLSearchParams(location.search).get('id');
     if (!/^\d+$/.test(id || '')) return;
-    const q = readQuizzes().find(x => String(x.id) === id);
-    if (!q) { location.replace(QUIZ_LIST_URL); return; }
+    let q;
+    try { q = await JM.quiz(id); } catch (e) { location.replace(QUIZ_LIST_URL); return; }
     currentQuizId = q.id;
 
     cards.length = 0;

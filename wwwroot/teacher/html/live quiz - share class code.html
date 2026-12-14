@@ -241,7 +241,7 @@
 <body>
   <div class="bg" aria-hidden="true"></div>
 
-  <a class="logo" href="/pages/Home.html">
+    <a class="logo" href="/teacher/html/live-quizzes.html">
     <img src="/logo/horizontal-logo-javamaster.png" alt="Java Master">
   </a>
   <div class="user">
@@ -268,41 +268,34 @@
     </section>
   </main>
 
+  <script src="/js/api.js"></script>
   <script>
     // Sample values from the prototype. The URL can override them:
     // ?code=123456&title=Data%20Types&count=5
     // TODO: get these from the backend once live quiz is built.
-    // TEMP: localStorage. Replace with API later.
     const params = new URLSearchParams(location.search);
     const qid = params.get('id');
-    const LS_KEY = 'jm_quizzes';
-    let list = [];
-    try { list = JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch (e) {}
-    const quiz = list.find(q => String(q.id) === qid);
-    if (!quiz) location.replace('/teacher/html/live-quizzes.html');
-    if (quiz && !quiz.code) {
-      quiz.code = String(Math.floor(100000 + Math.random() * 900000));
-      localStorage.setItem(LS_KEY, JSON.stringify(list));
+    let quiz = null;
+
+    async function init() {
+      try { quiz = await JM.quiz(qid); }
+      catch (e) { location.replace('/teacher/html/live-quizzes.html'); return; }
+      const count = quiz.cards.length;
+      document.getElementById('quizInfo').textContent = quiz.name + ', ' + count + (count === 1 ? ' item' : ' items');
+      const row = document.getElementById('codeRow');
+      row.setAttribute('aria-label', 'Quiz code ' + quiz.code.split('').join(' '));
+      [...quiz.code].forEach(char => {
+        const tile = document.createElement('span');
+        tile.textContent = char;
+        row.appendChild(tile);
+      });
     }
-    const code = (quiz && quiz.code) || '000000';
-    const title = quiz ? quiz.name : '';
-    const count = quiz ? quiz.cards.length : 0;
-
-    document.getElementById('quizInfo').textContent = title + ', ' + count + (count === 1 ? ' item' : ' items');
-
-    // One tile per character
-    const row = document.getElementById('codeRow');
-    row.setAttribute('aria-label', 'Quiz code ' + code.split('').join(' '));
-    [...code].forEach(char => {
-      const tile = document.createElement('span');
-      tile.textContent = char;
-      row.appendChild(tile);
-    });
+    init();
 
     // Start Quiz opens the monitor page (both files are in the same folder)
-    document.getElementById('startBtn').addEventListener('click', () => {
-      const rec = list.find(q => String(q.id) === qid);
-      if (rec) { rec.status = 'live'; localStorage.setItem(LS_KEY, JSON.stringify(list)); }
+    document.getElementById('startBtn').addEventListener('click', async () => {
+      try { await JM.setQuizStatus(qid, 'live'); }
+      catch (e) { document.getElementById('msg').textContent = e.message; return; }
       location.href = 'live quiz - monitor quiz.html?id=' + encodeURIComponent(qid);
     });
 
