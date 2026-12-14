@@ -96,6 +96,7 @@ public class MeController : ControllerBase
             avatar = user.AvatarPath ?? DefaultAvatar,
             joinedDate = user.CreatedAt,
             onboarded = user.OnboardedAt != null,
+            role = user.Role.ToString(),
             bestStreak = user.LongestStreak,
             coins = user.Coins,
             totalXp = user.TotalXp,

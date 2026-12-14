@@ -45,6 +45,22 @@
         if (e.persisted) setOpen(false);
     });
 
+    // Teachers get a way into the teacher dashboard; students never see it.
+    // The server still checks the role on every /api/quizzes call.
+    if (typeof JM !== 'undefined') {
+        JM.me().then(function (me) {
+            if (me.role !== 'Professor' && me.role !== 'Admin') return;
+            var link = document.createElement('a');
+            link.href = '/teacher/html/teacher-dashboard.html';
+            link.className = 'dropdown-item';
+            link.setAttribute('role', 'menuitem');
+            link.innerHTML = '<img src="/icons/teaching.png" alt="">Teacher';
+            dropdownMenu.insertBefore(link, dropdownMenu.firstElementChild);
+        }).catch(function () {
+            // Signed out or offline: the normal sign-in flow handles it.
+        });
+    }
+
     // Logout: ask first, then end the server session and clear the browser copy.
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {

@@ -591,6 +591,13 @@ Notes:
 | POST | `/api/decks/{id}/reveal` | reveal a card answer |
 | POST | `/api/decks/{id}/hint` | name one wrong option |
 | POST | `/api/decks/{id}/complete` | finish a deck and collect its rewards |
+| GET | `/api/quizzes` | the teacher's quizzes (Professor/Admin only) |
+| GET | `/api/quizzes/{id}` | one quiz with its items |
+| POST | `/api/quizzes` | create a quiz |
+| PUT | `/api/quizzes/{id}` | update a quiz |
+| POST | `/api/quizzes/{id}/schedule` | schedule a quiz |
+| POST | `/api/quizzes/{id}/status` | mark a quiz live or finished |
+| PATCH | `/api/quizzes/{id}/archive` | archive or restore a quiz |
 | GET | `/api/learn/path` | every node with its state: Completed, Unlocked, or Locked |
 | GET | `/api/learn/nodes/{id}` | one node and its questions |
 | POST | `/api/learn/questions/{id}/check` | grade an answer |
@@ -619,6 +626,7 @@ Controllers/          the API endpoints
   LearnController.cs      the learn path, questions, and rewards
   MeController.cs         the signed-in player and item use
   NotificationsController.cs  the player's notifications
+  QuizzesController.cs    teacher quiz builder (Professor/Admin only)
   ShopController.cs       buying items
   StreakController.cs     repairing a broken streak
 
@@ -652,6 +660,7 @@ wwwroot/              the whole frontend, no build step
   js/sidebar.js           shared sidebar markup
   lesson/                 one page per lesson
   pages/                  the rest of the screens, including deck building and study
+  teacher/                teacher dashboard, quiz builder, quiz overview and live-quiz preview
 
 tests/                unit tests and API integration tests
 .github/workflows/    GitHub Actions CI
@@ -737,6 +746,11 @@ running learner code on the host machine.
   of marking the answer wrong.
 - **Join Quiz opens shared decks, not live games.** A valid 6-character code
   opens the public deck in Study Deck. Live multiplayer is still not built.
+- **The teacher quiz monitor is simulated.** The quiz builder, list, overview,
+  scheduling and archive are real and stored in SQL Server. The live lobby and
+  monitor pages that came from upstream still fill the room with sample names
+  and random answers, and students cannot join a live quiz yet. Do not present
+  those two screens as working multiplayer.
 - **Password reset is not implemented.** The login page says to ask the teacher
   or the Java Master team.
 - **Notification sounds are not live push.** A chime plays when the unread count

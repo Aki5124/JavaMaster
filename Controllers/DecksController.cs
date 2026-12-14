@@ -675,7 +675,7 @@ public class DecksController : ControllerBase
         return true;
     }
 
-    private static (Dictionary<string, object?>? card, string type, string? error) BuildCard(
+    internal static (Dictionary<string, object?>? card, string type, string? error) BuildCard(
         JsonElement element, int index)
     {
         var label = $"Card {index + 1}: ";

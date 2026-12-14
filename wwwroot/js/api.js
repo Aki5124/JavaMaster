@@ -68,7 +68,16 @@ const JM = {
     completeDeck: (id, sessionId)  => api('/decks/' + encodeURIComponent(id) + '/complete', { method: 'POST', body: JSON.stringify({ sessionId }) }),
     deckLeaderboard: (id)          => api('/decks/' + encodeURIComponent(id) + '/leaderboard'),
     archiveDeck:  (id, archived)   => api('/decks/' + encodeURIComponent(id) + '/archive', { method: 'PATCH', body: JSON.stringify({ archived }) }),
-    deleteDeck:   (id)             => api('/decks/' + encodeURIComponent(id), { method: 'DELETE' })
+    deleteDeck:   (id)             => api('/decks/' + encodeURIComponent(id), { method: 'DELETE' }),
+
+    // Teacher quiz builder (Professor/Admin only)
+    quizzes:       ()                => api('/quizzes'),
+    quiz:          (id)              => api('/quizzes/' + encodeURIComponent(id)),
+    createQuiz:    (quiz)            => api('/quizzes', { method: 'POST', body: JSON.stringify(quiz) }),
+    updateQuiz:    (id, quiz)        => api('/quizzes/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify(quiz) }),
+    scheduleQuiz:  (id, scheduledAt) => api('/quizzes/' + encodeURIComponent(id) + '/schedule', { method: 'POST', body: JSON.stringify({ scheduledAt }) }),
+    setQuizStatus: (id, status)      => api('/quizzes/' + encodeURIComponent(id) + '/status', { method: 'POST', body: JSON.stringify({ status }) }),
+    archiveQuiz:   (id, archived)    => api('/quizzes/' + encodeURIComponent(id) + '/archive', { method: 'PATCH', body: JSON.stringify({ archived }) })
 };
 
 /*

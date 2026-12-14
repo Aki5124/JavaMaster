@@ -27,6 +27,8 @@ public class AppDbContext : DbContext
     public DbSet<DeckStudySession> DeckStudySessions => Set<DeckStudySession>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<ErrorRule> ErrorRules => Set<ErrorRule>();
+    public DbSet<Quiz> Quizzes => Set<Quiz>();
+    public DbSet<QuizItem> QuizItems => Set<QuizItem>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -157,6 +159,26 @@ public class AppDbContext : DbContext
         b.Entity<ErrorRule>(e =>
         {
             e.HasData(ErrorRuleSeed.All);   // the 15 friendly-error rows
+        });
+
+        b.Entity<Quiz>(e =>
+        {
+            e.Property(q => q.Name).HasMaxLength(GameRules.DeckNameColumnMaxLength);
+            e.Property(q => q.Share).HasMaxLength(10);
+            e.Property(q => q.Status).HasMaxLength(10);
+            e.Property(q => q.Code).HasMaxLength(6);
+            // OwnerUserId is the foreign key, same as Deck. Without this EF adds
+            // a second, shadow OwnerId column and points the FK at it.
+            e.HasOne(q => q.Owner).WithMany().HasForeignKey(q => q.OwnerUserId);
+            e.HasIndex(q => q.OwnerUserId);
+            e.HasIndex(q => q.Code).IsUnique();
+        });
+
+        b.Entity<QuizItem>(e =>
+        {
+            e.Property(i => i.Type).HasMaxLength(30);
+            e.Property(i => i.Question).HasMaxLength(GameRules.DeckQuestionMaxLength);
+            e.HasIndex(i => new { i.QuizId, i.Position }).IsUnique();
         });
     }
 }
