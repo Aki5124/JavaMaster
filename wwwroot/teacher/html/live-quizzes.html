@@ -25,7 +25,7 @@
 
 <main>
   <div class="top-navbar">
-    <button class="ib" id="bell" aria-label="Notifications, 2 new"><img src="/icons/notification_bell_icon.png" alt=""><span class="dot"></span></button>
+    <button class="ib" id="bell" aria-label="Notifications"><img src="/icons/notification_bell_icon.png" alt=""><span class="notification-badge hidden" id="notificationBadge"></span></button>
     <div class="profile-container">
       <button class="profile-button" id="profileButton" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu">
         <img src="/avatars/Avatar 1.png" alt="Profile Avatar" class="profile-avatar" id="navbarAvatar">
@@ -147,6 +147,7 @@
 <div id="toast" role="status"></div>
 
 <script src="/js/api.js"></script>
+<script src="/js/notification-manager.js"></script>
 <script src="/teacher/js/live-quizzes-script.js"></script>
 </body>
 </html>

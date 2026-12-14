@@ -244,15 +244,26 @@ main {
   stroke-linejoin: round;
 }
 
-.dot {
+/* Same badge as the student navbar (see Dashboard-navbar-style.css) */
+.notification-badge {
   position: absolute;
-  top: 8px;
-  right: 9px;
-  width: 9px;
-  height: 9px;
-  background: var(--orange);
+  top: calc(6 * var(--u));
+  right: calc(6 * var(--u));
+  width: 12px;
+  height: 12px;
+  background: #ff6b6b;
   border-radius: 50%;
   border: 2px solid var(--bg);
+  animation: jm-pulse 2s infinite;
+}
+
+.notification-badge.hidden {
+  display: none;
+}
+
+@keyframes jm-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
 }
 
 .av {

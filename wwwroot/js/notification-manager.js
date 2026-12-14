@@ -92,6 +92,7 @@
     // Near-live updates without a WebSocket: check while the tab is visible.
     function startPolling() {
         if (pollTimer) return;
+        NotificationManager.updateBadge({ silent: true });   // show the badge on load, not 20s later
         pollTimer = setInterval(function () {
             if (document.visibilityState === 'visible') NotificationManager.updateBadge();
         }, 20000);
