@@ -11,13 +11,11 @@ function route(){
   const h=location.hash.slice(1),v=views.includes(h)?h:"home";
   views.forEach(n=>$("#v-"+n).hidden=n!==v);
   $$(".nav-item[data-v]").forEach(a=>a.classList.toggle("active",a.dataset.v===nv[v]));
-  $("#pop").hidden=true;
   if(v==="classes")drawClasses();
   if(v==="detail")drawDetail();
   if(v==="reports")initReports();
 }
 addEventListener("hashchange",route);
-$("#bell").onclick=()=>$("#pop").hidden=!$("#pop").hidden;
 $$(".nav-item[data-soon]").forEach(a=>a.onclick=e=>{e.preventDefault();toast(a.dataset.soon+" isn't designed yet.")});
 
 /* ---------- sections (the teacher sets these after a quiz) ---------- */
@@ -84,7 +82,7 @@ $("#exp").onclick=()=>{
 const pb=$("#profileButton"),dm=$("#dropdownMenu");
 pb.onclick=e=>{e.stopPropagation();pb.setAttribute("aria-expanded",dm.classList.toggle("open"))};
 document.addEventListener("click",e=>{if(!dm.contains(e.target)){dm.classList.remove("open");pb.setAttribute("aria-expanded","false")}});
-addEventListener("keydown",e=>{if(e.key==="Escape"){dm.classList.remove("open");$("#pop").hidden=true}});
+addEventListener("keydown",e=>{if(e.key==="Escape"){dm.classList.remove("open")}});
 
 /* ---------- Home greeting (typed letter by letter) ---------- */
 var TYPING_DELAY = 400, TYPING_SPEED = 40, typingTimer = null;

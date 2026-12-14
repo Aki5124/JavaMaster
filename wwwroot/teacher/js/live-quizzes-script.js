@@ -45,7 +45,7 @@ function route(){
   clearInterval(lobbyT);clearInterval(monT);
   const h=location.hash.slice(1),v=views.includes(h)?h:"quizzes";
   views.forEach(n=>$("#v-"+n).hidden=n!==v);
-  $("#pop").hidden=true;$("#share").hidden=true;
+  $("#share").hidden=true;
   cur=qid?getQuiz():null;
   if((v==="lobby"||v==="monitor")&&!cur){location.hash="quizzes";toast("Pick a quiz first.");return}
   if(v==="quizzes")refresh().then(drawQuizzes);
@@ -53,7 +53,6 @@ function route(){
   if(v==="monitor")startMonitor();
 }
 addEventListener("hashchange",route);
-$("#bell").onclick=()=>$("#pop").hidden=!$("#pop").hidden;
 $$(".nav-item[data-soon]").forEach(a=>a.onclick=e=>{e.preventDefault();toast(a.dataset.soon+" isn't designed yet.")});
 
 /* ---------- quiz list (cards + table) ---------- */
@@ -207,6 +206,6 @@ $("#shc").onclick=()=>(navigator.clipboard?navigator.clipboard.writeText(roomCod
 const pb=$("#profileButton"),dm=$("#dropdownMenu");
 pb.onclick=e=>{e.stopPropagation();pb.setAttribute("aria-expanded",dm.classList.toggle("open"))};
 document.addEventListener("click",e=>{if(!dm.contains(e.target)){dm.classList.remove("open");pb.setAttribute("aria-expanded","false")}});
-addEventListener("keydown",e=>{if(e.key==="Escape"){dm.classList.remove("open");$("#pop").hidden=true}});
+addEventListener("keydown",e=>{if(e.key==="Escape"){dm.classList.remove("open")}});
 
 route();
