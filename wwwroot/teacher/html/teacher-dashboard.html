@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Java Master - Teacher</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" href="/logo/java-master-logo.webp" type="image/webp">
+    <link rel="stylesheet" href="/teacher/css/dashboard-style.css">
+</head>
+<body>
+<nav class="sidebar">
+    <div class="logo-section">
+        <a href="#home"><img src="/logo/horizontal-logo-javamaster.webp" alt="Java Master logo" class="logo"></a>
+    </div>
+    <div class="nav-sections">
+        <a href="#home" data-v="home" class="nav-item"><img src="/icons/home.png" alt="Home">Home</a>
+        <a href="/teacher/html/live-quizzes.html" class="nav-item"><img src="/icons/qna.png" alt="live quizzes">Live Quizzes</a>
+        <a href="#classes" data-v="classes" class="nav-item"><img src="/icons/teaching.png" alt="classes">Classes</a>
+        <a href="#profile" data-soon="Profile" class="nav-item"><img src="/icons/profile.png" alt="Profile">Profile</a>
+        <a href="#reports" data-v="reports" class="nav-item"><img src="/icons/pie graph.png" alt="reports">Reports</a>
+    </div>
+</nav>
+
+<main>
+  <div class="top-navbar">
+    <button class="ib" id="bell" aria-label="Notifications, 2 new"><img src="/icons/notification_bell_icon.png" alt=""><span class="dot"></span></button>
+    <div class="profile-container">
+      <button class="profile-button" id="profileButton" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu">
+        <img src="/avatars/Avatar 1.png" alt="Profile Avatar" class="profile-avatar" id="navbarAvatar">
+        <img src="/icons/dropdown_icon.png" alt="" class="dropdown-icon">
+      </button>
+      <div class="dropdown-menu" id="dropdownMenu" role="menu">
+        <a href="Profile.html" class="dropdown-item" role="menuitem"><img src="/icons/profile.png" alt="">Profile</a>
+        <a href="Settings.html" class="dropdown-item" role="menuitem"><img src="/icons/settings_icon.png" alt="">Settings</a>
+        <a href="FAQ.html" class="dropdown-item" role="menuitem"><img src="/icons/faq_icon.png" alt="">Help</a>
+        <a href="/" class="dropdown-item logout" id="logoutBtn" role="menuitem"><img src="/icons/logout_icon.png" alt="">Log out</a>
+      </div>
+    </div>
+    <div class="pop" id="pop" hidden>
+      <p>12 of 12 students finished Data Types<span>Yesterday, 4:10 PM</span></p>
+      <p>Operators and Expressions starts at 9:30 AM<span>Today</span></p>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <section id="v-home" class="home-page" hidden>
+    <h1 class="page-title">Home</h1>
+
+    <img class="model" src="/model/James Gosling crossed arms.webp" alt="James Gosling crossed arms">
+    <div class="speech-bubble" id="speechBubble">
+      <svg class="speech-bubble-shape" id="bubbleShape" aria-hidden="true"><path id="bubblePath"></path></svg>
+      <p id="greetingText">Good morning, Prof. @User01!</p>
+    </div>
+
+    <h2 class="section-title">Jump Back In</h2>
+    <section class="course-card">
+      <img class="course-bg" src="/pixel art/Cozy Cafe Scene.jpg" alt="bg image">
+      <span class="chip live">Live now</span>
+      <h3 class="course-title">Operators and Expressions</h3>
+      <p class="course-next">Question 4 of 10</p>
+      <div class="progress-track"><div class="progress-fill" style="width:75%"></div></div>
+      <span class="progress-label">75%</span>
+      <p class="course-answered">9 of 12 students answered</p>
+      <a href="/teacher/html/live-quizzes.html#monitor" class="monitor-btn">Monitor Quiz</a>
+    </section>
+
+    <section class="home-stats">
+      <div><b>86</b><span>Students played</span></div>
+      <div><b>12</b><span>Waiting for a section</span></div>
+      <div><b>24</b><span>Quizzes held</span></div>
+      <div><b>79%</b><span>Average score</span></div>
+    </section>
+
+    <section class="activity-card">
+      <h3>Recent Activity</h3>
+      <ul>
+        <li>Carlo Reyes scored 9/10 in Data Types<span>10 minutes ago</span></li>
+        <li>Bianca Lim scored 10/10 in Data Types<span>10 minutes ago</span></li>
+        <li>12 students finished Hello World and Variables<span>Yesterday</span></li>
+        <li>You saved a draft: Java Basics 2<span>2 days ago</span></li>
+      </ul>
+    </section>
+  </section>
+
+  <!-- CLASSES -->
+  <section id="v-classes" hidden>
+    <div class="head"><div><h1>Sections</h1><p>Sections you give students after a quiz. Students never pick one themselves.</p></div><button class="btn" id="newc">Create section</button></div>
+    <div class="cg" id="cg"></div>
+    <div class="card" id="np" hidden style="margin-top:20px"></div>
+  </section>
+  <section id="v-detail" hidden>
+    <div class="head"><div><h1 id="dn"></h1><p id="ds"></p></div><a class="btn ghost" href="#classes">Back to sections</a></div>
+    <div class="card"><div class="tw" id="db"></div></div>
+  </section>
+
+  <!-- REPORTS -->
+  <section id="v-reports" hidden>
+    <div class="head"><div><h1>Reports</h1><p>Scores and records for the quizzes you have run.</p></div><button class="btn" id="exp">Export CSV</button></div>
+    <div class="fl"><div><label for="rc">Section</label><select id="rc"></select></div><div><label for="rq">Quiz</label><select id="rq"></select></div></div>
+    <div class="card stats s4" id="rs"></div>
+    <div class="g2">
+      <div class="card"><h2>Score distribution</h2><div class="hist" id="rh"></div></div>
+      <div class="card"><h2>Most missed questions</h2><ol class="ms" id="rm"></ol></div>
+    </div>
+    <div class="card"><div class="row" style="flex-wrap:wrap;margin-bottom:14px"><div><h2 style="margin:0 0 4px">Student records</h2><p style="color:var(--muted)">Lowest scores first. Set each student’s section here after the quiz.</p></div>
+      <div class="row ban" id="rb" hidden><span id="rbt"></span><div class="row" style="gap:8px"><select id="rbs" aria-label="Section for all" style="width:auto"></select><button class="btn sm" id="rba">Assign all</button></div></div></div>
+      <div class="tw"><table><thead><tr><th>Student</th><th>Section</th><th>Score</th><th>Status</th></tr></thead><tbody id="rr"></tbody></table></div></div>
+  </section>
+</main>
+
+<dialog id="dk">
+  <h2>Create section</h2><p>Add the name, then place students in it from Reports.</p>
+  <label for="kn">Section name</label><input id="kn" placeholder="Example: BSIT 2-4">
+  <div class="acts" style="margin-top:22px"><button class="btn ghost" id="kx">Cancel</button><button class="btn" id="ks">Create section</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script src="/teacher/js/dashboard-script.js"></script>
+</body>
+</html>

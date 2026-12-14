@@ -50,4 +50,25 @@ dotnet test tests/JavaMaster.Api.Tests/JavaMaster.Api.Tests.csproj
 
 Expected: 99 passing tests.
 
+## Teacher quizzes (ported from `origin/master` 2770a30)
+
+The teacher dashboard, quiz builder, quiz list, overview, scheduling, and
+archive screens were ported from upstream. The backend was adapted to this
+branch instead of copied:
+
+- `QuizzesController` uses the local deck card validator, and quiz items go
+  through the same answer rules as deck cards.
+- Every `/api/quizzes` call requires the `Professor` or `Admin` role. Upstream
+  let any signed-in account through.
+- `Quiz`/`QuizItem` map to one `OwnerUserId` foreign key; upstream generated a
+  second shadow `OwnerId` column.
+- The migration is local: `20261214013918_AddQuizzes`, generated after the
+  accounts/archive/reward migrations.
+
+**Not ported as working:** the live lobby and monitor are still demo screens
+with sample names and random answers. Students cannot join a quiz by its code
+yet. That work needs real session, participant, answer, and polling endpoints;
+it is not an upstream port.
+
+
 

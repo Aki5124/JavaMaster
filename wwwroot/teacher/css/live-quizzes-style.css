@@ -1,0 +1,622 @@
+/* ===== Lobby, game code and players ===== */
+.lob {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 20px;
+}
+
+.code {
+  display: flex;
+  gap: 10px;
+  margin: 14px 0 18px;
+  flex-wrap: wrap;
+}
+
+.code i {
+  width: clamp(44px, 4.4vw, 64px);
+  height: clamp(56px, 5.4vw, 78px);
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--side2);
+  display: grid;
+  place-items: center;
+  font:
+    800 clamp(28px, 3vw, 42px) "Bricolage Grotesque",
+    sans-serif;
+  font-style: normal;
+  box-shadow: 0 6px 0 #b58a52;
+}
+
+.joined {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 120px;
+  align-content: flex-start;
+}
+
+.joined span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel2);
+  border-radius: 99px;
+  padding: 5px 14px 5px 5px;
+  font-size: 14px;
+  animation: in 0.3s;
+}
+
+.joined .av {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+@keyframes in {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* ===== Questions, options, timer and leaderboard ===== */
+.q {
+  font:
+    700 clamp(22px, 2vw, 30px)/1.3 "Bricolage Grotesque",
+    sans-serif;
+  margin: 10px 0 22px;
+}
+
+.q code,
+.opt code {
+  font-family: ui-monospace, Consolas, monospace;
+  background: var(--bg);
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 0.88em;
+}
+
+.opt {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px 1fr 36px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  transition: opacity 0.3s;
+}
+
+.opt i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #4a3b33;
+  width: 0;
+  transition: width 0.5s;
+  z-index: 0;
+}
+
+.opt > * {
+  position: relative;
+  z-index: 1;
+}
+
+.opt .k {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--side2);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.opt.right {
+  border-color: var(--ok);
+}
+
+.opt.right i {
+  background: #2c4a3a;
+}
+
+.opt.dim {
+  opacity: 0.45;
+}
+
+.opt b {
+  text-align: right;
+}
+
+.tm {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tm .bar {
+  flex: 1;
+  margin: 0;
+}
+
+.tm b {
+  font:
+    700 24px "Bricolage Grotesque",
+    sans-serif;
+  min-width: 34px;
+  text-align: right;
+}
+
+.lb {
+  list-style: none;
+  padding: 0;
+}
+
+.lb li {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  align-items: center;
+}
+
+.lb li:first-child {
+  border: 0;
+}
+
+.lb li:first-child .n {
+  color: var(--orange);
+}
+
+.lb .n {
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.lb em {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ===== Neumorphic theme ===== */
+.neo {
+  background: #3A2C28 !important;
+  border: 0 !important;
+  border-radius: 22px;
+  box-shadow:
+    8px 8px 20px #0008,
+    -6px -6px 18px #68555133;
+}
+
+.neo td,
+.neo .lb li {
+  border-color: #5C4A3E;
+}
+
+.neo .opt {
+  background: #30241F;
+  border-color: #5C4A3E;
+}
+
+.neo .opt i {
+  background: #4A3A33;
+}
+
+.neo .opt.right {
+  border-color: var(--ok);
+}
+
+.neo .opt.right i {
+  background: #2C4A3A;
+}
+
+.neo .joined span {
+  background: #30241F;
+}
+
+/* ===== View-specific overrides ===== */
+#v-quizzes .btn:not(.ghost),
+#v-lobby .btn:not(.ghost),
+#v-monitor .btn:not(.ghost),
+#dc .btn:not(.ghost),
+#de .btn:not(.ghost),
+.win .btn:not(.ghost) {
+  background: #147580;
+  color: #F2E5D7;
+  box-shadow: none;
+}
+
+#v-quizzes .head h1 {
+  font-size: 26px;
+  color: #8A7A72;
+}
+
+#v-quizzes .head p {
+  display: none;
+}
+
+#v-quizzes th {
+  font-size: 17px;
+}
+
+#rb {
+  margin: 0;
+}
+
+/* ===== Full-screen join window ===== */
+.wood {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(900px 700px at 25% 10%, #c8642e99, transparent 70%),
+    radial-gradient(800px 600px at 90% 90%, #a28a658c, transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 44px, #00000061 44px 48px),
+    #1A1917;
+}
+
+.wl {
+  position: absolute;
+  top: 32px;
+  left: 40px;
+  height: 64px;
+  width: auto;
+}
+
+.win {
+  width: min(880px, 100%);
+  background: #1a1412b8;
+  backdrop-filter: blur(24px);
+  border: 1px solid #f7c28a38;
+  border-radius: 24px;
+  padding: 48px 56px;
+  box-shadow: 0 20px 50px #0007;
+}
+
+.win h2 {
+  font-size: clamp(28px, 3.4vw, 44px);
+  margin-bottom: 8px;
+}
+
+.win p {
+  color: #b3a294;
+  font-size: 19px;
+}
+
+.qc {
+  display: inline-block;
+  margin: 22px 0 26px;
+  padding: 8px 18px;
+  border: 1px solid #ffffff30;
+  background: #ffffff10;
+  border-radius: 99px;
+  font-weight: 500;
+}
+
+.code.big {
+  justify-content: center;
+  gap: 18px;
+  margin: 0 0 30px;
+}
+
+.code.big i {
+  width: clamp(46px, 9vw, 108px);
+  height: clamp(58px, 11vw, 132px);
+  font-size: clamp(32px, 6.4vw, 76px);
+  box-shadow: 0 8px 0 #b89468;
+}
+
+/* ===== Live Quizzes page (student Lobby layout: deck is called quiz) ===== */
+.quiz-page {
+  padding: calc(13 * var(--u)) calc(60 * var(--u)) calc(40 * var(--u)) calc(60 * var(--u));
+}
+
+.quiz-breadcrumb {
+  margin: 0;
+  font-size: calc(26 * var(--u));
+  line-height: calc(32 * var(--u));
+  font-weight: 600;
+  color: #7c7068;
+}
+
+.quiz-content {
+  padding-left: calc(80 * var(--u));
+}
+
+.quiz-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: calc(20 * var(--u));
+}
+
+.quiz-heading {
+  margin: 0;
+  font-size: calc(36 * var(--u));
+  font-weight: 600;
+  color: #f1e6d3;
+}
+
+/* New Quiz + Sort */
+.quiz-tools {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.quiz-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  border: none;
+  background: none;
+  color: #d9cdc2;
+  font: 500 15px "Bricolage Grotesque", sans-serif;
+  cursor: pointer;
+}
+
+#newq {
+  padding: 0 18px 0 6px;
+  border-radius: 18px;
+  background: #2a2420;
+}
+
+#newq:hover {
+  background: #352d28;
+}
+
+.quiz-tool-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+#qSortBtn .quiz-tool-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Quiz cards */
+.quiz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 303px));
+  gap: 24px;
+  margin-top: 28px;
+}
+
+.quiz-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #3d2d27;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.quiz-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4);
+}
+
+.quiz-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+}
+
+.quiz-menu {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.quiz-menu[aria-expanded="true"] {
+  background: rgba(0, 0, 0, 0.8);
+}
+
+.quiz-info {
+  padding: 12px 20px 18px;
+}
+
+.quiz-name {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.quiz-link {
+  color: #f3e6d8;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.quiz-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.quiz-link:focus-visible {
+  outline: none;
+}
+
+.quiz-link:focus-visible::after {
+  outline: 3px solid #4a9eff;
+  outline-offset: -3px;
+  border-radius: 22px;
+}
+
+.quiz-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quiz-chip {
+  padding: 3px 12px;
+  border-radius: 14px;
+  background: #6b3414;
+  color: #ebcca4;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* Menus (three dots + Sort) */
+.sort-wrap {
+  position: relative;
+}
+
+.pop-menu {
+  position: absolute;
+  z-index: 5;
+  overflow: hidden;
+  border: 1px solid #3a302a;
+  border-radius: 8px;
+  background: rgba(33, 27, 24, 0.97);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  animation: popMenuIn 0.14s ease-out both;
+}
+
+.pop-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 1px solid #3a302a;
+  background: none;
+  color: #d9cdc2;
+  font: 400 12px "Bricolage Grotesque", sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pop-menu > :last-child {
+  border-bottom: none;
+}
+
+.pop-menu button:hover,
+.pop-menu button:focus-visible {
+  background: #352d28;
+  outline: none;
+}
+
+.pop-menu img {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.pop-menu [aria-checked="true"] {
+  color: #f3e6d8;
+  font-weight: 600;
+}
+
+.card-menu {
+  top: 38px;
+  right: 10px;
+  width: 135px;
+}
+
+.sort-menu {
+  top: calc(100% + 8px);
+  right: 0;
+  width: 172px;
+}
+
+@keyframes popMenuIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Empty state */
+.quiz-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: calc(32 * var(--u));
+}
+
+.quiz-empty-img {
+  width: calc(172 * var(--u));
+  height: auto;
+}
+
+.quiz-empty-title {
+  margin: calc(14 * var(--u)) 0 0;
+  font-size: calc(30 * var(--u));
+  font-weight: 500;
+  color: #f1e6d3;
+}
+
+.quiz-empty-text {
+  margin: calc(4 * var(--u)) 0 0;
+  max-width: calc(320 * var(--u));
+  font-size: calc(19 * var(--u));
+  line-height: 1.2;
+  color: #d9c7b6;
+}
+
+.create-quiz-btn {
+  margin-top: calc(28 * var(--u));
+  height: calc(60 * var(--u));
+  padding: 0 calc(43 * var(--u));
+  border: none;
+  border-radius: calc(12 * var(--u));
+  background: #2e5f66;
+  font-family: inherit;
+  font-size: calc(25 * var(--u));
+  font-weight: 600;
+  color: #f1e6d3;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+.create-quiz-btn:hover {
+  filter: brightness(1.15);
+}
+
+.create-quiz-btn:focus-visible {
+  outline: 3px solid #f3e8d8;
+  outline-offset: 3px;
+}
+
+/* Table sits under the cards */
+#qtable {
+  margin-top: calc(48 * var(--u));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-card,
+  .create-quiz-btn { transition: none; }
+  .quiz-card:hover { transform: none; }
+  .pop-menu { animation: none; }
+}

@@ -60,4 +60,9 @@ public static class GameRules
     public const int DeckCompletionCoins = 30;
     public const int DeckRefillCost = 3;
     public const int DeckMaxHintsPerQuestion = 2;
+
+    // Quizzes (teacher side)
+    public const int QuizMaxItems = 35;
+    public const int QuizDefaultTimer = 30;
+    public static readonly int[] QuizTimers = { 20, 30, 45, 60, 90, 120, 180, 240, 300 };
 }

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Java Master - Monitor Quiz</title>
+  <link rel="icon" href="/logo/java-master-logo.webp" type="image/webp">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono&display=swap" rel="stylesheet">
+  <style>
+    /* 1 unit = 1 pixel on the 1920x1080 mockup */
+    :root { --u: min(calc(100vw / 1920), calc(100vh / 1080)); --orange: #f7931e; --panel: #3a2c29; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; color: #f3e6d6; background: #120d0b; min-height: 100vh; }
+
+    /* ===== Fluted glass background (same as Join Quiz) ===== */
+    .bg { --rib: 18px; position: fixed; inset: 0; overflow: hidden;
+      background:
+        radial-gradient(ellipse 40% 45% at 92% 100%, rgba(170,145,108,.6), transparent 70%),
+        radial-gradient(ellipse 55% 60% at 18% 8%, rgba(190,92,40,.55), transparent 70%),
+        #140e0c; }
+    .bg::before { content: ""; position: absolute; inset: 0;
+      background: repeating-linear-gradient(90deg,
+        rgba(255,235,210,.05) 0, rgba(255,235,210,.01) calc(var(--rib) * .35),
+        rgba(0,0,0,.05) calc(var(--rib) * .75), rgba(0,0,0,.14) calc(var(--rib) - 2px),
+        rgba(0,0,0,.2) var(--rib)); }
+
+    /* ===== Layout ===== */
+    .page { position: relative; min-height: 100vh; display: grid; place-content: center;
+      grid-template-columns: calc(873 * var(--u)) calc(380 * var(--u)); column-gap: calc(17 * var(--u)); }
+    .head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: calc(28 * var(--u)); }
+    .kicker { font-size: calc(26 * var(--u)); font-weight: 600; margin: 0 0 calc(32 * var(--u)) calc(3 * var(--u)); }
+    h1 { font-size: calc(36 * var(--u)); }
+    .count { font-size: calc(20 * var(--u)); color: #b99f8a; }
+    .badge { align-self: flex-end; margin-bottom: calc(14 * var(--u)); padding: calc(7 * var(--u)) calc(18 * var(--u));
+      border-radius: 99px; background: var(--orange); color: #2a1a10; font-size: calc(18 * var(--u)); font-weight: 600; }
+    .badge.done { background: #6d5a52; color: #f3e6d6; }
+    .panel { background: var(--panel); border-radius: calc(22 * var(--u)); padding: calc(28 * var(--u)); }
+
+    /* ===== Question panel ===== */
+    .timer { display: flex; align-items: center; gap: calc(18 * var(--u)); font-size: calc(18 * var(--u)); color: #a8948a; }
+    .track { flex: 1; height: calc(11 * var(--u)); background: #1c1412; border-radius: 99px; overflow: hidden; }
+    .fill { height: 100%; background: var(--orange); border-radius: 99px; transition: width 1s linear; }
+    #time { min-width: 2ch; text-align: right; font-size: calc(30 * var(--u)); font-weight: 700; color: #f3e6d6; }
+    h2 { margin: calc(20 * var(--u)) 0; font-size: calc(32 * var(--u)); line-height: 1.5; }
+    h2 code { font: 400 calc(28 * var(--u)) 'Roboto Mono', monospace; background: #1c1412;
+      padding: calc(5 * var(--u)) calc(12 * var(--u)); margin: 0 calc(5 * var(--u)); border-radius: calc(9 * var(--u)); }
+
+    .option { position: relative; display: flex; align-items: center; gap: calc(16 * var(--u));
+      height: calc(64 * var(--u)); margin-bottom: calc(12 * var(--u)); padding: 0 calc(24 * var(--u)) 0 calc(14 * var(--u));
+      border: 1px solid #4d3c36; border-radius: calc(13 * var(--u)); background: #322521; overflow: hidden;
+      font-size: calc(21 * var(--u)); color: #c9b8ad; }
+    .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #463531; transition: width .5s; }
+    .option span, .option b { position: relative; }
+    .letter { width: calc(38 * var(--u)); height: calc(38 * var(--u)); display: grid; place-items: center;
+      border-radius: calc(9 * var(--u)); background: #a8998f; color: #2a1a10; font-size: calc(17 * var(--u)); font-weight: 700; }
+    .option b { margin-left: auto; }
+    .option.correct { border-color: #86d39b; color: #f3e6d6; }
+    .option.correct .bar { background: #2c4c39; }
+    .option.correct .letter { background: #f3e3ce; }
+
+    .answered { font-size: calc(20 * var(--u)); margin: calc(8 * var(--u)) 0 calc(18 * var(--u)); }
+    .actions { display: flex; gap: calc(14 * var(--u)); }
+    button { height: calc(54 * var(--u)); padding: 0 calc(30 * var(--u)); border-radius: calc(13 * var(--u));
+      font: 600 calc(20 * var(--u)) 'Inter', sans-serif; color: #f6ebde; background: transparent;
+      border: 1px solid #5f4b42; cursor: pointer; }
+    button.primary { background: #177481; border-color: #177481; }
+    button:hover { filter: brightness(1.2); }
+    button:focus-visible { outline: 3px solid #f1c27d; outline-offset: 3px; }
+
+    /* ===== Leaderboard ===== */
+    h3 { font-size: calc(24 * var(--u)); margin-bottom: calc(6 * var(--u)); }
+    ol { list-style: none; }
+    li { display: flex; gap: calc(12 * var(--u)); align-items: center; height: calc(56 * var(--u));
+      border-bottom: 1px solid #544440; font-size: calc(19 * var(--u)); }
+    li:last-child { border: 0; }
+    li i { font-style: normal; font-weight: 700; color: #8d7b73; }
+    li:first-child i { color: var(--orange); }
+    li small { margin-left: auto; font-size: calc(16 * var(--u)); color: #a8948a; }
+
+    @media (max-width: 900px) {
+      :root { --u: calc(100vw / 920); }
+      .page { grid-template-columns: calc(873 * var(--u)); row-gap: calc(17 * var(--u)); padding: 20px 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <main class="page">
+    <header class="head">
+      <div>
+        <p class="kicker">Live Quiz</p>
+        <h1 id="title"></h1>
+        <p class="count" id="count"></p>
+      </div>
+      <span class="badge" id="badge">● Live</span>
+    </header>
+
+    <section class="panel">
+      <div class="timer">Time left <div class="track"><div class="fill" id="fill"></div></div><span id="time"></span></div>
+      <h2 id="question"></h2>
+      <div id="options"></div>
+      <p class="answered" id="answered"></p>
+      <div class="actions">
+        <button type="button" class="primary" id="nextBtn">Next question</button>
+        <button type="button" id="endBtn">End quiz</button>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h3>Leaderboard</h3>
+      <ol id="board"></ol>
+    </aside>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    // ===== Sample data (replace with the backend later) =====
+    // Text between `backticks` is shown as code. "correct" is the option index (A = 0).
+    const qid = new URLSearchParams(location.search).get('id');
+    let quiz = null;
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function toQ(c) {
+      const time = c.timer || 30, text = esc(c.question);
+      if (c.type === 'multiple-choice') return { text, options: c.options.map(esc), correct: c.correct, time };
+      if (c.type === 'true-false') return { text, options: ['True', 'False'], correct: c.answer ? 0 : 1, time };
+      if (c.type === 'matching') return { text, options: [esc(c.pairs.map(p => p.item + ' → ' + p.answer).join(', '))], correct: 0, time };
+      const code = c.parts.map(p => p.blank !== undefined ? '____' : p.text).join('').trim().replace(/\s*\n\s*/g, ' ');
+      return { text: text + ' `' + esc(code) + '`', options: [esc(c.answers.join(', '))], correct: 0, time };
+    }
+    let questions = [];
+    const sampleQuestions = [
+      { text: 'What does `int x = 5 / 2;` store in x?', options: ['2.5', '2', '3', 'It does not compile'], correct: 1 },
+      { text: 'What is the value of `10 % 3`?', options: ['3', '0', '1', '3.33'], correct: 2 },
+      { text: 'Which operator means “and” in Java?', options: ['||', '&&', '!', '=='], correct: 1 }
+    ];
+    const students = ['Joshua Dela Cruz', 'Maria Santos', 'Miguel Torres', 'Janelle Cruz', 'Gab Aquino', 'Angela Reyes',
+      'Paolo Garcia', 'Bianca Ramos', 'Carl Mendoza', 'Denise Flores', 'Ethan Villanueva', 'Faith Navarro']
+      .map(name => ({ name, xp: 0, reached: 0 }));
+    let SECONDS = 30;
+
+    let index, time, counts, waiting, correctOnes, timer, over, order = 0;
+    const $ = id => document.getElementById(id);
+
+    function startQuestion(i) {
+      clearInterval(timer);
+      index = i; SECONDS = questions[i].time; time = SECONDS; over = false;
+      counts = questions[i].options.map(() => 0);
+      correctOnes = [];
+      waiting = [...students].sort(() => Math.random() - .5);
+
+      const q = questions[i];
+      $('count').textContent = `Question ${i + 1} of ${questions.length}`;
+      $('badge').textContent = '● Live';
+      $('badge').classList.remove('done');
+      $('question').innerHTML = q.text.replace(/`(.*?)`/g, '<code>$1</code>');
+      $('options').innerHTML = q.options.map((o, n) =>
+        `<div class="option"><div class="bar"></div><span class="letter">${'ABCD'[n]}</span><span>${o}</span><b>0</b></div>`).join('');
+      $('nextBtn').textContent = i < questions.length - 1 ? 'Next question' : 'Finish quiz';
+      $('endBtn').hidden = false;
+      $('endBtn').textContent = 'End quiz';
+      render();
+      timer = setInterval(tick, 1000);
+    }
+
+    // Every second, a few pretend students answer
+    function tick() {
+      time--;
+      const q = questions[index];
+      let n = Math.min(waiting.length, Math.floor(Math.random() * 3));
+      while (n--) {
+        const student = waiting.pop();
+        const pick = Math.random() < .55 ? q.correct : Math.floor(Math.random() * q.options.length);
+        counts[pick]++;
+        if (pick === q.correct) correctOnes.push(student);
+      }
+      if (time <= 0 || !waiting.length) reveal();
+      else render();
+    }
+
+    // Show the correct answer and give XP
+    function reveal() {
+      if (over) return;
+      over = true;
+      clearInterval(timer);
+      correctOnes.forEach(s => { s.xp += 100; s.reached = ++order; });
+      $('options').children[questions[index].correct].classList.add('correct');
+      render();
+    }
+
+    function render() {
+      const total = students.length - waiting.length;
+      $('time').textContent = time;
+      $('fill').style.width = (time / SECONDS * 100) + '%';
+      $('answered').textContent = `${total} of ${students.length} answered`;
+      [...$('options').children].forEach((el, n) => {
+        el.querySelector('b').textContent = counts[n];
+        el.querySelector('.bar').style.width = (total ? counts[n] / total * 100 : 0) + '%';
+      });
+      // Highest XP first; a tie goes to whoever reached it first
+      $('board').innerHTML = [...students]
+        .sort((a, b) => b.xp - a.xp || a.reached - b.reached)
+        .slice(0, 5)
+        .map((s, n) => `<li><i>${n + 1}</i>${s.name}<small>${s.xp} XP</small></li>`).join('');
+    }
+
+    function finish() {
+      reveal();
+      JM.setQuizStatus(qid, 'fin').catch(() => {});
+      $('badge').textContent = 'Ended';
+      $('badge').classList.add('done');
+      $('nextBtn').textContent = 'Back to overview';
+      $('endBtn').hidden = true;
+    }
+
+    $('nextBtn').addEventListener('click', () => {
+      if ($('nextBtn').textContent === 'Back to overview') {
+        location.href = '/pages/Loading-screen.html?to=overview&id=' + encodeURIComponent(qid);
+      } else if (index < questions.length - 1) {
+        reveal();
+        startQuestion(index + 1);
+      } else finish();
+    });
+
+    // Click twice to end, so it isn't ended by accident
+    $('endBtn').addEventListener('click', () => {
+      if ($('endBtn').textContent === 'End quiz') {
+        $('endBtn').textContent = 'Click again to end';
+      } else finish();
+    });
+
+    (async () => {
+      try { quiz = await JM.quiz(qid); }
+      catch (e) { location.replace('/teacher/html/live-quizzes.html'); return; }
+      questions = quiz.cards.map(toQ);
+      if (!questions.length) return;
+      $('title').textContent = quiz.name;
+      startQuestion(0);
+    })();
+  </script>
+</body>
+</html>
